@@ -41,8 +41,15 @@ jobs:
                   text = text.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
               dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
           if dependency not in text:
-              text = text.replace("dependencies {", "dependencies {\n    " + dependency, 1)
+              if "dependencies {" in text:
+                  text = text.replace("dependencies {", "dependencies {\n    " + dependency, 1)
+              else:
+                  text += "\ndependencies {\n    " + dependency + "\n}\n"
+          if dependency not in text:
+              raise SystemExit("Failed to add coreLibraryDesugaring dependency")
           path.write_text(text)
+          print("Patched", path)
+          print(path.read_text())
           PY
       - name: Install dependencies
         run: flutter pub get
