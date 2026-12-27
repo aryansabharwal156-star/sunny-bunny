@@ -23,6 +23,27 @@ jobs:
         run: unzip -o sunny_bunny-source.zip -d .
       - name: Generate Android project files
         run: flutter create --platforms=android .
+      - name: Enable Android core library desugaring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          kts = Path("android/app/build.gradle.kts")
+          groovy = Path("android/app/build.gradle")
+          path = kts if kts.exists() else groovy
+          text = path.read_text()
+          if path.suffix == ".kts":
+              if "isCoreLibraryDesugaringEnabled" not in text:
+                  text = text.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+              dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          else:
+              if "coreLibraryDesugaringEnabled" not in text:
+                  text = text.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
+              dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+          if dependency not in text:
+              text = text.replace("dependencies {", "dependencies {\n    " + dependency, 1)
+          path.write_text(text)
+          PY
       - name: Install dependencies
         run: flutter pub get
       - name: Build release APK
