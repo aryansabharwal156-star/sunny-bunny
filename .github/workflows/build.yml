@@ -21,6 +21,23 @@ jobs:
           cache: true
       - name: Extract Flutter project
         run: unzip -o sunny_bunny-source.zip -d .
+      - name: Fix multiline tooltip string
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("lib/features/analytics/presentation/widgets/weekly_focus_chart.dart")
+          lines = path.read_text().splitlines()
+          for i, line in enumerate(lines[:-1]):
+              if "${pt.label}" in line and "${rod.toY.round()} min'" in lines[i + 1]:
+                  lines[i] = line.rstrip() + r"\n" + lines[i + 1].strip()
+                  del lines[i + 1]
+                  path.write_text("\n".join(lines) + "\n")
+                  print("Fixed tooltip string in", path)
+                  break
+          else:
+              raise SystemExit("Could not locate the broken tooltip string")
+          PY
       - name: Generate Android project files
         run: flutter create --platforms=android .
       - name: Enable Android core library desugaring
@@ -49,7 +66,6 @@ jobs:
               raise SystemExit("Failed to add coreLibraryDesugaring dependency")
           path.write_text(text)
           print("Patched", path)
-          print(path.read_text())
           PY
       - name: Install dependencies
         run: flutter pub get
